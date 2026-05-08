@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>リスボン 1755 — Lisboa 1755</title>
+<meta name="description" content="1755年11月1日、諸聖人の日の朝9時40分。地震→津波→火災の三重災害から、リスボン市民をどれだけ救えるか。約3分の歴史体験。">
+<meta property="og:title" content="リスボン 1755 — Lisboa 1755">
+<meta property="og:description" content="諸聖人の日の朝、ヨーロッパを揺るがした三重災害。地震→津波→火災から市民を救えるか。">
+<meta property="og:type" content="website">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;font-family:'Hiragino Sans','Helvetica Neue',Arial,sans-serif;color:#f0e8d8;background:#0a0a0e}
+button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none}
+
+#root{position:fixed;inset:0;overflow:hidden;background:linear-gradient(180deg,#1a1612 0%,#2a2018 60%,#3a2a1e 100%)}
+
+/* lang switch */
+#lang{position:fixed;top:8px;right:8px;z-index:100;display:flex;background:rgba(0,0,0,.4);border:1px solid rgba(255,200,140,.25);border-radius:6px;padding:2px;backdrop-filter:blur(4px)}
+#lang button{font-size:10px;font-weight:700;color:#a89878;padding:4px 8px;border-radius:4px;letter-spacing:.5px}
+#lang button.on{background:#a85a2a;color:#fff8e0}
+
+/* HUD */
+#hud{position:absolute;top:8px;left:8px;right:60px;z-index:50;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+#phase{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.5px;color:#f4d49a;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#phase .dot{width:8px;height:8px;border-radius:50%;background:#7a4a1a;box-shadow:0 0 6px currentColor}
+#phase.p1 .dot{background:#c87838;color:#c87838}
+#phase.p2 .dot{background:#3a8ad4;color:#3a8ad4}
+#phase.p3 .dot{background:#e84818;color:#e84818}
+#timebar{height:3px;background:rgba(0,0,0,.4);border-radius:2px;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+#timebar-fill{height:100%;background:linear-gradient(90deg,#f4d49a,#c87838);transition:width .15s linear,background .3s}
+#hud.p2 #timebar-fill{background:linear-gradient(90deg,#8db8d4,#3a8ad4)}
+#hud.p3 #timebar-fill{background:linear-gradient(90deg,#ffaa3a,#e84818)}
+
+#status{display:flex;justify-content:space-between;font-size:11px;color:#d8c8a0;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+#status b{color:#fff8e0;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* Scene canvas */
+#scene{position:absolute;top:60px;left:0;right:0;bottom:130px;overflow:hidden;background:#1f1812}
+#scene canvas{position:absolute;top:0;left:0;width:100%;height:100%;display:block;touch-action:none}
+
+/* shake */
+@keyframes shake{
+  0%,100%{transform:translate(0,0)}
+  10%{transform:translate(-4px,3px)}
+  20%{transform:translate(5px,-2px)}
+  30%{transform:translate(-3px,-4px)}
+  40%{transform:translate(4px,4px)}
+  50%{transform:translate(-5px,1px)}
+  60%{transform:translate(3px,-3px)}
+  70%{transform:translate(-2px,5px)}
+  80%{transform:translate(4px,-4px)}
+  90%{transform:translate(-4px,2px)}
+}
+#scene.shaking{animation:shake .25s linear infinite}
+#scene.shake-strong{animation:shake .15s linear infinite}
+
+/* Bottom panel */
+#bottom{position:absolute;bottom:0;left:0;right:0;height:130px;background:linear-gradient(180deg,rgba(15,10,8,.4) 0%,rgba(10,8,6,.96) 25%);padding:14px 16px 18px;display:flex;flex-direction:column;gap:10px;border-top:1px solid rgba(255,200,140,.2);z-index:40}
+#hint{flex:1;font-size:13px;line-height:1.55;color:#e8d8b0;letter-spacing:.2px;min-height:50px}
+#hint b{color:#ffd99a}
+#hint .red{color:#ff8a5a}
+#hint .blue{color:#8db8d4}
+#hint .gold{color:#f4d49a}
+
+/* big banner / overlay */
+#banner{position:absolute;left:0;right:0;top:38%;z-index:80;text-align:center;pointer-events:none;opacity:0;transform:translateY(-10px);transition:opacity .4s,transform .4s}
+#banner.show{opacity:1;transform:translateY(0)}
+#banner h2{font-size:28px;font-weight:800;letter-spacing:1px;color:#ffe8b8;text-shadow:0 2px 12px rgba(0,0,0,.9),0 0 24px rgba(200,120,56,.5);margin-bottom:6px}
+#banner p{font-size:12px;color:#e8c898;letter-spacing:1.5px;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+#banner.tsunami h2{color:#bce0ff;text-shadow:0 2px 12px rgba(0,0,0,.9),0 0 24px rgba(60,140,220,.5)}
+#banner.fire h2{color:#ffc880;text-shadow:0 2px 12px rgba(0,0,0,.9),0 0 28px rgba(232,72,24,.6)}
+
+/* Title screen */
+#title-scr{position:absolute;inset:0;z-index:90;background:linear-gradient(180deg,#1a1612 0%,#2a1e16 60%,#3a2a1e 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;transition:opacity .5s}
+#title-scr.gone{opacity:0;pointer-events:none}
+#title-scr .date{font-size:11px;letter-spacing:3px;color:#a8845a;font-weight:700;margin-bottom:12px}
+#title-scr h1{font-size:36px;font-weight:800;letter-spacing:1px;color:#f4d49a;margin-bottom:4px;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+#title-scr .sub{font-size:14px;color:#c8a878;margin-bottom:24px;letter-spacing:.5px}
+#title-scr .lead{font-size:13px;line-height:1.7;color:#d8c8a0;max-width:340px;margin-bottom:18px}
+#title-scr .lead b{color:#ffe8b8}
+#title-scr .lead .red{color:#ff8a5a}
+#title-scr .lead .blue{color:#8db8d4}
+#title-scr ol{text-align:left;font-size:12px;line-height:1.85;color:#c8b88a;max-width:300px;margin-bottom:24px;padding:14px 18px;background:rgba(0,0,0,.3);border:1px solid rgba(255,200,140,.15);border-radius:8px;list-style:none}
+#title-scr ol li{padding-left:22px;position:relative}
+#title-scr ol li::before{position:absolute;left:0;font-weight:700}
+#title-scr ol li:nth-child(1)::before{content:'①';color:#c87838}
+#title-scr ol li:nth-child(2)::before{content:'②';color:#3a8ad4}
+#title-scr ol li:nth-child(3)::before{content:'③';color:#e84818}
+#start-btn{background:linear-gradient(180deg,#c87838,#a85820);color:#fff8e0;border:1px solid #d89858;font-size:15px;font-weight:700;letter-spacing:1px;padding:13px 36px;border-radius:8px;box-shadow:0 4px 16px rgba(200,120,56,.4);transition:transform .12s}
+#start-btn:active{transform:scale(.96)}
+#title-scr .credit{position:absolute;bottom:14px;font-size:10px;color:#5a4a3a;letter-spacing:.5px}
+
+/* End screen */
+#end-scr{position:absolute;inset:0;z-index:95;background:linear-gradient(180deg,#0e0a08 0%,#1a1410 100%);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:32px 20px 20px;text-align:center;overflow-y:auto;opacity:0;pointer-events:none;transition:opacity .6s}
+#end-scr.show{opacity:1;pointer-events:auto}
+#end-scr .result-tag{font-size:11px;letter-spacing:3px;color:#a8845a;font-weight:700;margin-bottom:8px}
+#end-scr h2{font-size:30px;font-weight:800;color:#f4d49a;margin-bottom:8px}
+#end-scr .pct{font-size:48px;font-weight:800;color:#ffe8b8;margin:6px 0;font-variant-numeric:tabular-nums}
+#end-scr .pct .small{font-size:18px;color:#a8845a;margin-left:4px}
+#end-scr .verdict{font-size:13px;color:#d8c8a0;margin-bottom:20px;font-style:italic;max-width:320px;line-height:1.5}
+#end-scr .history{background:rgba(40,28,18,.6);border:1px solid rgba(255,200,140,.18);border-radius:10px;padding:16px 18px;max-width:340px;font-size:12px;line-height:1.7;color:#d8c8a0;text-align:left;margin-bottom:16px}
+#end-scr .history h3{font-size:11px;letter-spacing:1.5px;color:#f4d49a;margin-bottom:10px;font-weight:700}
+#end-scr .history p{margin-bottom:10px}
+#end-scr .history p:last-child{margin-bottom:0}
+#end-scr .history b{color:#ffe8b8}
+#end-scr .history .quote{font-style:italic;color:#c8b88a;border-left:2px solid #a85820;padding-left:10px;margin:10px 0}
+#again-btn{background:linear-gradient(180deg,#5a8a4a,#3a6a3a);color:#fff8e0;border:1px solid #7aaa6a;font-size:14px;font-weight:700;letter-spacing:.5px;padding:11px 28px;border-radius:8px;margin-top:8px}
+#hub-link{display:inline-block;margin-top:10px;font-size:11px;color:#7a8a9a;letter-spacing:.5px;text-decoration:none;border-bottom:1px solid rgba(122,138,154,.3)}
+
+/* tsunami warning vibe — blue tint over scene during phase 2 retreat */
+#scene.warn-tsunami::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 95%,rgba(80,160,220,.18),transparent 70%);pointer-events:none;animation:warnPulse 1.2s ease-in-out infinite alternate}
+@keyframes warnPulse{from{opacity:.4}to{opacity:1}}
+
+/* fire glow vibe */
+#scene.warn-fire::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 60%,rgba(255,120,40,.16),transparent 75%);pointer-events:none;animation:warnPulse 1.2s ease-in-out infinite alternate}
+
+/* responsive */
+@media (min-height:760px){
+  #scene{bottom:140px}
+  #bottom{height:140px;padding:16px 18px 20px}
+  #title-scr h1{font-size:42px}
+}
+@media (max-height:560px){
+  #scene{bottom:110px;top:54px}
+  #bottom{height:110px;padding:10px 14px 14px}
+  #hint{font-size:12px;line-height:1.45}
+  #title-scr h1{font-size:30px}
+  #title-scr .lead{font-size:12px;margin-bottom:14px}
+  #title-scr ol{font-size:11px;padding:10px 14px;margin-bottom:16px}
+}
+@media (min-width:560px){
+  #title-scr h1{font-size:48px}
+  #title-scr .lead,#hint{font-size:14px}
+}
+</style>
+</head>
+<body>
+<div id="root">
+
+<div id="lang">
+  <button id="lang-ja" class="on">JA</button>
+  <button id="lang-en">EN</button>
+</div>
+
+<!-- Title screen -->
+<div id="title-scr">
+  <div class="date" data-i18n="dateTag">1755年11月1日 · 朝9時40分</div>
+  <h1 data-i18n="title">リスボン 1755</h1>
+  <div class="sub" data-i18n="sub">諸聖人の日 — 三重災害</div>
+  <div class="lead" data-i18n="lead">
+    ヨーロッパ最富の港町、人口25万。教会では<b>ミサ</b>の最中、ロウソクが灯る。
+    そこに襲ってきたのは——<b class="gold">推定マグニチュード8.5–9.0</b>の地震、
+    つづいて<b class="blue">3つの津波</b>、そして<b class="red">6日燃え続けた火災</b>。
+    あなたは導く者。指で市民を、安全な場所へ。
+  </div>
+  <ol>
+    <li data-i18n="step1">揺れたら、建物にいる人を<b>外へ</b>逃がす</li>
+    <li data-i18n="step2">河岸は危険。津波が来る前に<b>丘へ</b>走らせる</li>
+    <li data-i18n="step3">火災から逃れる道を<b>選ぶ</b></li>
+  </ol>
+  <button id="start-btn" data-i18n="start">▶ 体験する</button>
+  <div class="credit">Pinda Lab · 2026</div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="phase" class="p1"><span class="dot"></span><span id="phase-label" data-i18n="phase1">第一波 · 揺れ</span></div>
+  <div id="timebar"><div id="timebar-fill" style="width:100%"></div></div>
+  <div id="status">
+    <span><span data-i18n="alive">生存</span>: <b id="alive">50</b>/<b id="total">50</b></span>
+    <span id="phase-clock" style="color:#a89878"></span>
+  </div>
+</div>
+
+<!-- Scene -->
+<div id="scene">
+  <canvas id="cv"></canvas>
+</div>
+
+<!-- Banner -->
+<div id="banner">
+  <h2 id="banner-title"></h2>
+  <p id="banner-sub"></p>
+</div>
+
+<!-- Bottom panel -->
+<div id="bottom">
+  <div id="hint" data-i18n="hintP1"><b>① 揺れている</b>。建物の中の市民を<b>タップ</b>して外へ。教会の人は出てくるのが遅い——<b>ミサの最中だ</b>。</div>
+</div>
+
+<!-- End screen -->
+<div id="end-scr">
+  <div class="result-tag" data-i18n="resultTag">1755年11月7日 · 6日後</div>
+  <h2 id="end-title">—</h2>
+  <div class="pct"><span id="pct">0</span>%<span class="small" id="pct-sub"></span></div>
+  <div class="verdict" id="verdict">—</div>
+  <div class="history">
+    <h3 data-i18n="historyHead">史実 · WHAT REALLY HAPPENED</h3>
+    <p data-i18n="hist1"><b>1755年11月1日 朝9時40分</b>。諸聖人の日の朝、リスボンを<b>マグニチュード推定8.5〜9.0</b>の地震が襲う。揺れは約6分間続いた。</p>
+    <p data-i18n="hist2">教会と建物が崩落し、住民は広く開けた<b>テージョ川岸</b>へ避難した——その<b>40分後</b>、川面が引き、3つの<b>津波</b>が押し寄せた。最大波高は<b>5〜15m</b>と推定。</p>
+    <p data-i18n="hist3">同時に、倒れたミサのロウソクから市内の各所で火災が発生。<b>6日間</b>燃え続け、市の80%以上が灰となった。死者は当時の人口25万のうち<b>3万〜6万人</b>。</p>
+    <p class="quote" data-i18n="hist4">"埋葬し、生者を養え" ——ポンバル侯爵</p>
+    <p data-i18n="hist5">復興を指揮した<b>ポンバル侯爵</b>は、教区司祭に世界初の<b>地震アンケート</b>を送付。揺れの長さ、井戸水の変化、津波の到着時刻……これが<b>近代地震学</b>の出発点になった。再建された下町は耐震構造の「<b>ポンバリーノ</b>様式」で、現在もそのまま立っている。</p>
+    <p data-i18n="hist6">この災害は<b>啓蒙思想</b>に深い影響を与えた。ヴォルテールは詩と『カンディード』で「最善の世界」を皮肉り、神義論論争に火をつけた。<b>「自然は神ではなく、地球の現象である」</b>——近代世界の入り口。</p>
+  </div>
+  <button id="again-btn" data-i18n="again">↻ もう一度</button>
+  <a id="hub-link" href="https://pndshch.github.io/" data-i18n="hubLink">← Pinda Lab に戻る</a>
+</div>
+
+</div>
+
+<script>
+'use strict';
+
+/* ────── i18n ────── */
+const I18N = {
+  ja:{
+    dateTag:'1755年11月1日 · 朝9時40分',
+    title:'リスボン 1755',
+    sub:'諸聖人の日 — 三重災害',
+    lead:'ヨーロッパ最富の港町、人口25万。教会では<b>ミサ</b>の最中、ロウソクが灯る。そこに襲ってきたのは——<b class="gold">推定マグニチュード8.5–9.0</b>の地震、つづいて<b class="blue">3つの津波</b>、そして<b class="red">6日燃え続けた火災</b>。あなたは導く者。指で市民を、安全な場所へ。',
+    step1:'揺れたら、建物にいる人を<b>外へ</b>逃がす',
+    step2:'河岸は危険。津波が来る前に<b>丘へ</b>走らせる',
+    step3:'火災から逃れる道を<b>選ぶ</b>',
+    start:'▶ 体験する',
+    phase1:'第一波 · 揺れ',
+    phase2:'第二波 · 津波',
+    phase3:'第三波 · 火災',
+    alive:'生存',
+    hintP1:'<b>① 揺れている</b>。建物の中の市民を<b>タップ</b>して外へ。教会(✝)の人は出てくるのが遅い——<b>ミサの最中だ</b>。',
+    hintP2:'<b>② 川が引いていく</b>。<span class="blue">津波が来る</span>。河岸の人を<b>ドラッグ</b>して<span class="gold">北の丘</span>へ。',
+    hintP3:'<b>③ 火が広がる</b>。燃えている<span class="red">赤い建物</span>を<b>タップ</b>して取り壊し、延焼を止めろ。',
+    bannerQuake:'地震',
+    bannerQuakeSub:'EARTHQUAKE · 9:40 AM',
+    bannerTsunami:'津波 接近',
+    bannerTsunamiSub:'TSUNAMI APPROACHING',
+    bannerFire:'火災 発生',
+    bannerFireSub:'FIRE BREAKS OUT',
+    resultTag:'1755年11月7日 · 6日後',
+    endGood:'救った',
+    endMid:'生き延びた',
+    endBad:'届かなかった',
+    verdictGood:'ポンバル侯爵もこう言うだろう。「埋葬し、生者を養え」——あなたは生者を、生かした。',
+    verdictMid:'多くを失い、多くを救った。再建が始まる——下町に、耐震の「ポンバリーノ」様式が立ち上がる。',
+    verdictBad:'リスボンは灰になった。だが、この日の記録から<b>近代地震学</b>が生まれる。',
+    historyHead:'史実 · WHAT REALLY HAPPENED',
+    hist1:'<b>1755年11月1日 朝9時40分</b>。諸聖人の日の朝、リスボンを<b>マグニチュード推定8.5〜9.0</b>の地震が襲う。揺れは約6分間続いた。',
+    hist2:'教会と建物が崩落し、住民は広く開けた<b>テージョ川岸</b>へ避難した——その<b>40分後</b>、川面が引き、3つの<b>津波</b>が押し寄せた。最大波高は<b>5〜15m</b>と推定。',
+    hist3:'同時に、倒れたミサのロウソクから市内の各所で火災が発生。<b>6日間</b>燃え続け、市の80%以上が灰となった。死者は当時の人口25万のうち<b>3万〜6万人</b>。',
+    hist4:'"埋葬し、生者を養え" ——ポンバル侯爵',
+    hist5:'復興を指揮した<b>ポンバル侯爵</b>は、教区司祭に世界初の<b>地震アンケート</b>を送付。揺れの長さ、井戸水の変化、津波の到着時刻……これが<b>近代地震学</b>の出発点になった。再建された下町は耐震構造の「<b>ポンバリーノ</b>様式」で、現在もそのまま立っている。',
+    hist6:'この災害は<b>啓蒙思想</b>に深い影響を与えた。ヴォルテールは詩と『カンディード』で「最善の世界」を皮肉り、神義論論争に火をつけた。<b>「自然は神ではなく、地球の現象である」</b>——近代世界の入り口。',
+    again:'↻ もう一度',
+    hubLink:'← Pinda Lab に戻る',
+  },
+  en:{
+    dateTag:'1 NOV 1755 · 9:40 AM',
+    title:'Lisboa 1755',
+    sub:'All Saints\' Day — Triple Catastrophe',
+    lead:'Europe\'s wealthiest port, population 250,000. <b>Mass</b> is being said. Candles burn. Then comes a <b class="gold">magnitude 8.5–9.0</b> earthquake, then <b class="blue">three tsunamis</b>, then a fire that <b class="red">burned for six days</b>. You are the guide. Move the citizens to safety with your finger.',
+    step1:'When it shakes — get people <b>out of buildings</b>',
+    step2:'The riverbank is doomed. Drive them to <b>the hills</b>',
+    step3:'<b>Choose</b> the route through the fire',
+    start:'▶ BEGIN',
+    phase1:'I · QUAKE',
+    phase2:'II · TSUNAMI',
+    phase3:'III · FIRE',
+    alive:'Alive',
+    hintP1:'<b>① The ground is shaking</b>. <b>Tap</b> citizens inside buildings to get them out. People in <b>churches (✝)</b> are slow — <b>Mass is in session</b>.',
+    hintP2:'<b>② The river is retreating</b>. <span class="blue">A tsunami is coming</span>. <b>Drag</b> people from the riverbank to <span class="gold">the hills to the north</span>.',
+    hintP3:'<b>③ Fire is spreading</b>. <b>Tap</b> the <span class="red">burning buildings</span> to demolish them — break the chain.',
+    bannerQuake:'EARTHQUAKE',
+    bannerQuakeSub:'9:40 AM · 1 NOV 1755',
+    bannerTsunami:'TSUNAMI INCOMING',
+    bannerTsunamiSub:'~40 MIN AFTER QUAKE',
+    bannerFire:'FIRE BREAKS OUT',
+    bannerFireSub:'CANDLES FROM MASS',
+    resultTag:'7 NOV 1755 · 6 DAYS LATER',
+    endGood:'SAVED',
+    endMid:'SURVIVED',
+    endBad:'COULDN\'T REACH',
+    verdictGood:'As the Marquis of Pombal said: "Bury the dead and feed the living." — You kept the living, alive.',
+    verdictMid:'Much lost, much saved. The rebuild begins — the seismic-resistant "Pombaline" style rises in the lower city.',
+    verdictBad:'Lisbon was reduced to ashes. But from this day\'s records, <b>modern seismology</b> was born.',
+    historyHead:'WHAT REALLY HAPPENED · 史実',
+    hist1:'<b>9:40 AM, 1 November 1755</b>. On All Saints\' Day, a <b>magnitude ~8.5–9.0</b> earthquake struck Lisbon. The shaking lasted about <b>six minutes</b>.',
+    hist2:'Buildings collapsed and survivors fled to the open <b>banks of the Tejo</b> — until, <b>~40 minutes later</b>, the river receded and three <b>tsunamis</b> rolled in. Estimated wave heights: <b>5–15 m</b>.',
+    hist3:'At the same time, candles from the All Saints\' Mass started fires across the city. They burned for <b>six days</b>, consuming over 80% of Lisbon. Estimated dead: <b>30,000–60,000</b> out of 250,000.',
+    hist4:'"Bury the dead and feed the living." — Marquis of Pombal',
+    hist5:'Pombal, leading the recovery, sent the world\'s first <b>earthquake questionnaire</b> to every parish priest: how long did it shake, did wells change, when did the wave come? That data is the birth of <b>modern seismology</b>. The rebuilt downtown — the seismic-resistant <b>Pombaline</b> style — still stands today.',
+    hist6:'The disaster reshaped the <b>Enlightenment</b>. Voltaire mocked "the best of all possible worlds" in poem and in <i>Candide</i>, igniting the theodicy debate. <b>"Nature is not God — it is a planetary phenomenon."</b> — A doorway into the modern world.',
+    again:'↻ AGAIN',
+    hubLink:'← Back to Pinda Lab',
+  }
+};
+
+let lang = 'ja';
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n');
+    if(I18N[lang][k]) el.innerHTML = I18N[lang][k];
+  });
+  document.getElementById('lang-ja').classList.toggle('on', lang==='ja');
+  document.getElementById('lang-en').classList.toggle('on', lang==='en');
+}
+document.getElementById('lang-ja').onclick = ()=>{ lang='ja'; applyLang(); };
+document.getElementById('lang-en').onclick = ()=>{ lang='en'; applyLang(); };
+
+/* ────── Canvas + sizing ────── */
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const sceneEl = document.getElementById('scene');
+let W=0, H=0, dpr = Math.max(1, Math.min(window.devicePixelRatio||1, 2));
+
+function resize(){
+  const r = sceneEl.getBoundingClientRect();
+  W = r.width; H = r.height;
+  cv.width = Math.floor(W*dpr); cv.height = Math.floor(H*dpr);
+  cv.style.width = W+'px'; cv.style.height = H+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize', ()=>{ resize(); buildCity(); });
+
+/* ────── World model ────── */
+// City: 3 horizontal bands —
+//  top 28% : hills (safe zone)
+//  middle 52%: city blocks with streets
+//  bottom 20%: Tejo river
+
+const TOTAL_PEOPLE = 50;
+
+let buildings = [];   // {x,y,w,h,kind:'house'|'church', collapsed, onFire, fireT, demolished, residents:[idx]}
+let people = [];      // {x,y,vx,vy, state:'inside'|'street'|'hill'|'beach'|'dead'|'panic', bldg:idx|null, target:{x,y}|null, type:'normal'|'priest'}
+let phase = 0;        // 0 title, 1 quake, 2 tsunami, 3 fire, 4 end
+let phaseT = 0;       // seconds in current phase
+let phaseDur = 0;
+let lastT = 0;
+let running = false;
+let shakeAmount = 0;  // 0..1
+let riverY = 0;       // y where river starts
+let hillY = 0;        // y where hills end
+let riverRetreatPx = 0;
+let waveActive = false;
+let waveX = -1;       // not used; we'll just animate wave shape
+let waveT = 0;
+let firePhaseStarted = false;
+let dragging = null;  // {personIdx, ox, oy}
+
+function rand(a,b){ return a + Math.random()*(b-a); }
+function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+function dist(ax,ay,bx,by){ const dx=ax-bx, dy=ay-by; return Math.hypot(dx,dy); }
+
+function buildCity(){
+  hillY = H * 0.28;
+  riverY = H * 0.80;
+
+  // Build a grid of blocks in the middle band, with streets between.
+  buildings = [];
+  const cityTop = hillY + 6;
+  const cityBot = riverY - 6;
+  const cols = W < 380 ? 4 : (W < 540 ? 5 : 6);
+  const rows = (H < 580) ? 3 : 4;
+  const padX = 14, padY = 8;
+  const blockW = (W - padX*2 - (cols-1)*8) / cols;
+  const blockH = (cityBot - cityTop - (rows-1)*10 - padY*2) / rows;
+
+  for(let r=0; r<rows; r++){
+    for(let c=0; c<cols; c++){
+      // sub-divide each block into 1-3 buildings
+      const bx = padX + c*(blockW+8);
+      const by = cityTop + padY + r*(blockH+10);
+      const segs = (Math.random() < 0.35) ? 2 : (Math.random() < 0.6 ? 1 : 1);
+      // We'll just place 1 building per slot for clarity, with churches sprinkled
+      const isChurch = (r===0 && c===Math.floor(cols/2)) || (Math.random() < 0.10);
+      buildings.push({
+        x: bx + 1, y: by + 1,
+        w: blockW - 2, h: blockH - 2,
+        kind: isChurch ? 'church' : 'house',
+        collapsed: false, demolished: false,
+        onFire: false, fireT: 0,
+        residents: [],
+        rubbleSeed: Math.random()*9999,
+      });
+    }
+  }
+
+  // place residents
+  people = [];
+  const target = TOTAL_PEOPLE;
+  for(let i=0; i<target; i++){
+    // assign to a random building (weighted: churches get more)
+    let weights = buildings.map(b => b.kind==='church' ? 3 : 1);
+    let sum = weights.reduce((a,b)=>a+b,0);
+    let r = Math.random()*sum, k=0;
+    for(; k<buildings.length; k++){ r -= weights[k]; if(r<=0) break; }
+    const b = buildings[k];
+    const px = b.x + 4 + Math.random()*(b.w-8);
+    const py = b.y + 4 + Math.random()*(b.h-8);
+    const isPriest = b.kind==='church' && people.filter(p=>p.bldg===k).length===0;
+    people.push({
+      x:px, y:py, vx:0, vy:0,
+      state:'inside', bldg:k, target:null,
+      type: b.kind==='church' ? 'churchgoer' : 'normal',
+      stuck: b.kind==='church' ? 1 : 0,  // higher = harder to leave
+      saved:false, dead:false,
+      panic: 0,
+      colorSeed: Math.random(),
+      onfireT:0,
+    });
+    b.residents.push(i);
+  }
+}
+
+/* ────── Phase control ────── */
+function setPhase(p){
+  phase = p;
+  phaseT = 0;
+  const hud = document.getElementById('hud');
+  const ph = document.getElementById('phase');
+  ph.classList.remove('p1','p2','p3'); hud.classList.remove('p1','p2','p3');
+  document.getElementById('scene').classList.remove('warn-tsunami','warn-fire');
+  if(p===1){
+    phaseDur = 18; ph.classList.add('p1'); hud.classList.add('p1');
+    document.getElementById('phase-label').innerHTML = I18N[lang].phase1;
+    document.getElementById('hint').innerHTML = I18N[lang].hintP1;
+    showBanner(I18N[lang].bannerQuake, I18N[lang].bannerQuakeSub, '');
+    shakeAmount = 1;
+  } else if(p===2){
+    phaseDur = 22; ph.classList.add('p2'); hud.classList.add('p2');
+    document.getElementById('phase-label').innerHTML = I18N[lang].phase2;
+    document.getElementById('hint').innerHTML = I18N[lang].hintP2;
+    showBanner(I18N[lang].bannerTsunami, I18N[lang].bannerTsunamiSub, 'tsunami');
+    document.getElementById('scene').classList.add('warn-tsunami');
+    shakeAmount = 0;
+    // Some panicked people drift TOWARD the riverbank (historical mistake — wide-open plaza felt safer than collapsed streets).
+    // Only people in the SOUTHERN HALF of the city tend to do this; the north-side residents tend to drift toward hills.
+    for(const p2 of people){
+      if(p2.dead || p2.saved) continue;
+      const southHalf = p2.y > (hillY + riverY) / 2;
+      if(p2.state === 'street'){
+        if(southHalf && Math.random() < 0.55){
+          p2.target = { x: clamp(p2.x + rand(-30,30), 12, W-12), y: riverY - 6 + rand(0,8) };
+          p2.state = 'walking-river';
+        } else if(!southHalf && Math.random() < 0.30){
+          // a few drift up toward hills on their own
+          p2.target = { x: clamp(p2.x + rand(-30,30), 12, W-12), y: hillY - 4 + rand(-4,4) };
+          p2.state = 'walking-hill';
+        }
+      } else if(p2.state === 'inside'){
+        // anyone still inside: panic out, then walk
+        p2.state = 'panic-out';
+      }
+    }
+    waveActive = false; waveT = 0; riverRetreatPx = 0;
+  } else if(p===3){
+    phaseDur = 22; ph.classList.add('p3'); hud.classList.add('p3');
+    document.getElementById('phase-label').innerHTML = I18N[lang].phase3;
+    document.getElementById('hint').innerHTML = I18N[lang].hintP3;
+    showBanner(I18N[lang].bannerFire, I18N[lang].bannerFireSub, 'fire');
+    document.getElementById('scene').classList.add('warn-fire');
+    shakeAmount = 0;
+    // Light a few fires in collapsed buildings (toppled candles from churches)
+    let lit = 0;
+    const churches = buildings.filter(b=>b.kind==='church' && !b.demolished);
+    churches.forEach(b=>{ b.onFire = true; b.fireT = 0; lit++; });
+    // Add 2 random additional fires
+    for(let i=0; i<2; i++){
+      const candidates = buildings.filter(b=>!b.onFire && !b.demolished);
+      if(candidates.length>0){
+        const b = candidates[Math.floor(Math.random()*candidates.length)];
+        b.onFire = true; b.fireT = 0;
+      }
+    }
+  } else if(p===4){
+    endGame();
+  }
+}
+
+function showBanner(t, s, cls){
+  const b = document.getElementById('banner');
+  b.className = ''; if(cls) b.classList.add(cls);
+  document.getElementById('banner-title').textContent = t;
+  document.getElementById('banner-sub').textContent = s;
+  setTimeout(()=>b.classList.add('show'), 30);
+  setTimeout(()=>b.classList.remove('show'), 1900);
+}
+
+/* ────── Update / Draw ────── */
+function update(dt){
+  if(phase === 1){
+    // Quake: buildings progressively collapse
+    // Probability per building per second of collapse rises over phase time.
+    const intensity = phaseT / phaseDur;  // 0..1
+    for(const b of buildings){
+      if(b.collapsed || b.demolished) continue;
+      // ramp: ~0 early, ~50% by mid-phase, ~95% by end
+      // per-second hazard rate (events/sec): 0.005 → 0.10 across phase
+      const baseRate = b.kind==='church' ? 0.0015 : 0.0030; // per-frame at dt=0.05
+      const rate = baseRate * (0.15 + intensity*1.85);
+      if(Math.random() < rate * dt * 60){
+        b.collapsed = true;
+        // anyone still inside dies; people who started panic-out die if still over the building footprint
+        for(const idx of b.residents){
+          const p = people[idx];
+          if(p.dead || p.saved) continue;
+          if(p.state === 'inside'){
+            p.dead = true; p.state='dead';
+          } else if(p.state === 'panic-out'){
+            // are they still on top of the building?
+            if(p.x >= b.x && p.x <= b.x+b.w && p.y >= b.y && p.y <= b.y+b.h){
+              p.dead = true; p.state='dead';
+            }
+          }
+        }
+      }
+    }
+    // shake decay
+    shakeAmount = clamp(1 - phaseT/phaseDur*0.3, 0.7, 1);
+    sceneEl.classList.toggle('shaking', shakeAmount > 0.5);
+    sceneEl.classList.toggle('shake-strong', shakeAmount > 0.85);
+
+    // people inside slowly drift to a wall, panic increases
+    for(const p of people){
+      if(p.dead || p.saved) continue;
+      if(p.state === 'inside'){
+        p.panic += dt * (0.2 + Math.random()*0.3);
+        // wiggle
+        p.x += Math.sin(p.panic*8 + p.colorSeed*10)*0.4;
+        p.y += Math.cos(p.panic*7)*0.3;
+      } else if(p.state === 'panic-out'){
+        // they're moving toward door (random building edge)
+        movePersonToward(p, p.target || pickStreetTarget(p), dt, 50);
+        if(!p.target) p.target = pickStreetTarget(p);
+        if(p.target && dist(p.x,p.y,p.target.x,p.target.y) < 4){ p.state='street'; p.target=null; }
+      } else if(p.state === 'street'){
+        // wander mildly
+        if(!p.target || dist(p.x,p.y,p.target.x,p.target.y) < 4){
+          p.target = { x: p.x + rand(-30,30), y: clamp(p.y + rand(-20,20), hillY+8, riverY-8) };
+        }
+        movePersonToward(p, p.target, dt, 18);
+      }
+    }
+    if(phaseT >= phaseDur){ setPhase(2); return; }
+  } else if(phase === 2){
+    // Tsunami warning then impact
+    // First 10s: river recedes, then wave comes in remaining 12s.
+    const retreatT = 10;
+    const waveStart = retreatT;
+    if(phaseT < retreatT){
+      riverRetreatPx = (phaseT / retreatT) * 28; // pixels of retreat
+    } else {
+      // wave incoming — riverY rises (water comes up onto the city)
+      const t = (phaseT - waveStart) / (phaseDur - waveStart); // 0..1
+      // wave reach: pixels above riverY that water covers (bottom riverside strip only)
+      const reach = Math.sin(Math.min(1,t*1.3) * Math.PI) * (riverY - hillY) * 0.22;
+      waveActive = true;
+      waveT = phaseT - waveStart;
+      // Kill people in the flooded zone — but only if they're outdoors/exposed.
+      // People still inside collapsed-but-protected buildings are already dead via quake; people 'inside' here means safely indoors above the wave.
+      for(const p of people){
+        if(p.dead || p.saved) continue;
+        if(p.state === 'inside') continue;
+        if(p.y > riverY - reach - 2){
+          p.dead = true; p.state='drowned';
+        }
+      }
+      window._waveReach = reach;
+    }
+    // Move people: those walking toward river continue; others stay
+    for(const p of people){
+      if(p.dead || p.saved) continue;
+      if(p.state === 'walking-river' || p.state === 'beach'){
+        if(p.target) movePersonToward(p, p.target, dt, 16);
+        if(p.target && dist(p.x,p.y,p.target.x,p.target.y) < 4){
+          p.state = 'beach'; p.target=null;
+          // wander on beach
+          p.target = { x: clamp(p.x + rand(-20,20),12,W-12), y: riverY - 4 + rand(0,8) };
+        }
+      } else if(p.state === 'panic-out'){
+        if(!p.target) p.target = pickStreetTarget(p);
+        movePersonToward(p, p.target, dt, 30);
+        if(p.target && dist(p.x,p.y,p.target.x,p.target.y) < 4){ p.state='street'; p.target=null; }
+      } else if(p.state === 'street'){
+        if(!p.target || dist(p.x,p.y,p.target.x,p.target.y) < 4){
+          p.target = { x: p.x + rand(-30,30), y: clamp(p.y + rand(-15,15), hillY+8, riverY-8) };
+        }
+        movePersonToward(p, p.target, dt, 14);
+      } else if(p.state === 'walking-hill'){
+        if(p.target) movePersonToward(p, p.target, dt, 28);
+        if(p.target && p.y < hillY - 2){ p.state='hill'; p.saved=true; p.target=null; }
+      }
+    }
+    if(phaseT >= phaseDur){ setPhase(3); return; }
+  } else if(phase === 3){
+    // Fire spreads building → adjacent buildings every ~2s
+    for(const b of buildings){
+      if(!b.onFire || b.demolished) continue;
+      b.fireT += dt;
+      // try to ignite adjacent (intact) buildings
+      if(b.fireT > 2.0 && b.fireT - dt <= 2.0){
+        // find buildings within 18px
+        for(const b2 of buildings){
+          if(b2 === b || b2.onFire || b2.demolished) continue;
+          if(rectClose(b, b2, 22)){
+            if(Math.random() < 0.55) b2.onFire = true;
+          }
+        }
+      }
+      if(b.fireT > 4.0 && b.fireT - dt <= 4.0){
+        for(const b2 of buildings){
+          if(b2 === b || b2.onFire || b2.demolished) continue;
+          if(rectClose(b, b2, 32)){
+            if(Math.random() < 0.45) b2.onFire = true;
+          }
+        }
+      }
+    }
+    // people on streets near fire die slowly
+    for(const p of people){
+      if(p.dead || p.saved) continue;
+      if(p.state === 'beach' || p.state === 'street' || p.state === 'panic-out' || p.state === 'walking-river' || p.state === 'walking-hill'){
+        // nearest fire
+        let near = false;
+        for(const b of buildings){
+          if(!b.onFire || b.demolished) continue;
+          const cx = b.x + b.w/2, cy = b.y + b.h/2;
+          if(dist(p.x,p.y,cx,cy) < Math.max(b.w,b.h)*0.7 + 6){ near = true; break; }
+        }
+        if(near){
+          p.onfireT = (p.onfireT||0) + dt;
+          if(p.onfireT > 1.6){ p.dead = true; p.state='burned'; }
+        } else {
+          p.onfireT = Math.max(0, (p.onfireT||0) - dt*0.5);
+        }
+        // wander toward hills naturally during fire
+        if(p.state === 'beach' || p.state === 'street'){
+          if(!p.target || dist(p.x,p.y,p.target.x,p.target.y) < 4){
+            p.target = { x: clamp(p.x + rand(-25,25),12,W-12), y: clamp(p.y - rand(8,30), hillY+4, riverY-8) };
+          }
+          movePersonToward(p, p.target, dt, 18);
+        }
+        if(p.state === 'walking-hill' && p.target){
+          movePersonToward(p, p.target, dt, 26);
+          if(p.y < hillY - 2){ p.state='hill'; p.saved=true; p.target=null; }
+        }
+      }
+    }
+    if(phaseT >= phaseDur){ setPhase(4); return; }
+  }
+  phaseT += dt;
+
+  // update HUD time bar
+  const tFill = document.getElementById('timebar-fill');
+  if(phase>=1 && phase<=3){
+    const pct = clamp(1 - phaseT/phaseDur, 0, 1) * 100;
+    tFill.style.width = pct.toFixed(1) + '%';
+  }
+  // alive count
+  const aliveCount = people.filter(p=>!p.dead).length;
+  document.getElementById('alive').textContent = aliveCount;
+}
+
+function pickStreetTarget(p){
+  // a target just outside the building edge
+  if(p.bldg == null) return { x: p.x, y: p.y };
+  const b = buildings[p.bldg];
+  // exit via nearest edge (south/north)
+  const goNorth = Math.random() < 0.5;
+  return {
+    x: clamp(b.x + Math.random()*b.w, 8, W-8),
+    y: goNorth ? b.y - 6 : b.y + b.h + 6
+  };
+}
+
+function movePersonToward(p, t, dt, spd){
+  if(!t) return;
+  const dx = t.x - p.x, dy = t.y - p.y;
+  const d = Math.hypot(dx,dy);
+  if(d < 0.1) return;
+  const v = spd * dt;
+  if(v >= d){ p.x = t.x; p.y = t.y; return; }
+  p.x += dx/d * v;
+  p.y += dy/d * v;
+}
+
+function rectClose(a, b, threshold){
+  const ax2 = a.x + a.w, ay2 = a.y + a.h;
+  const bx2 = b.x + b.w, by2 = b.y + b.h;
+  const dx = Math.max(0, Math.max(a.x - bx2, b.x - ax2));
+  const dy = Math.max(0, Math.max(a.y - by2, b.y - ay2));
+  return Math.hypot(dx,dy) < threshold;
+}
+
+/* ────── Drawing ────── */
+function draw(){
+  // bg gradient: hills (green-ish), city (warm), river (blue)
+  // hills
+  const g1 = ctx.createLinearGradient(0,0,0,hillY);
+  g1.addColorStop(0,'#2a3a28'); g1.addColorStop(1,'#3d5234');
+  ctx.fillStyle = g1; ctx.fillRect(0,0,W,hillY);
+
+  // city ground
+  const g2 = ctx.createLinearGradient(0,hillY,0,riverY);
+  g2.addColorStop(0,'#5a4a30'); g2.addColorStop(1,'#3a2818');
+  ctx.fillStyle = g2; ctx.fillRect(0,hillY,W,riverY-hillY);
+
+  // hill rim with dotted "safe zone" line
+  ctx.fillStyle = 'rgba(122,170,106,.4)';
+  ctx.fillRect(0,hillY-2,W,2);
+  ctx.fillStyle = '#7aaa6a';
+  ctx.font = '600 10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(lang==='ja' ? '⛰ 北の丘 — 安全' : '⛰ NORTHERN HILLS — SAFE', W/2, hillY*0.5);
+
+  // hill trees
+  for(let i=0; i<8; i++){
+    const x = (i+0.5) * (W/8);
+    const y = hillY * 0.78 + (i%2)*4;
+    drawTree(x, y);
+  }
+
+  // draw buildings
+  for(let i=0; i<buildings.length; i++) drawBuilding(buildings[i]);
+
+  // river
+  drawRiver();
+
+  // people
+  for(const p of people){
+    if(p.state === 'dead' || p.state === 'drowned' || p.state === 'burned') continue;
+    drawPerson(p);
+  }
+
+  // tsunami wave
+  if(phase === 2 && waveActive){
+    drawWave();
+  }
+}
+
+function drawTree(x, y){
+  ctx.fillStyle = '#1f3018';
+  ctx.beginPath();
+  ctx.arc(x, y, 5, 0, Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle = '#3a5a2a';
+  ctx.beginPath();
+  ctx.arc(x, y-1, 4, 0, Math.PI*2);
+  ctx.fill();
+}
+
+function drawBuilding(b){
+  if(b.demolished){
+    // rubble pile
+    ctx.fillStyle = '#3a3024';
+    ctx.fillRect(b.x, b.y + b.h*0.6, b.w, b.h*0.4);
+    ctx.fillStyle = 'rgba(80,60,40,.6)';
+    for(let i=0; i<3; i++){
+      const rx = b.x + (i+0.5)*b.w/3;
+      const ry = b.y + b.h*0.6 - 2;
+      ctx.fillRect(rx-3, ry, 6, 4);
+    }
+    return;
+  }
+  if(b.collapsed){
+    // collapsed = rubble + smoke
+    ctx.fillStyle = '#2e2418';
+    ctx.fillRect(b.x, b.y+b.h*0.5, b.w, b.h*0.5);
+    ctx.fillStyle = 'rgba(60,50,40,.5)';
+    ctx.fillRect(b.x+2, b.y+b.h*0.4, b.w-4, b.h*0.15);
+    // dust
+    if(phase === 1){
+      ctx.fillStyle = 'rgba(120,100,80,.18)';
+      ctx.beginPath();
+      ctx.arc(b.x+b.w/2, b.y+b.h*0.3, b.w*0.5, 0, Math.PI*2);
+      ctx.fill();
+    }
+    if(b.onFire){ drawFireOn(b); }
+    return;
+  }
+  // intact building
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,.25)';
+  ctx.fillRect(b.x+1, b.y+b.h-2, b.w, 3);
+
+  // walls — house = warm sand; church = cream/limestone
+  if(b.kind === 'church'){
+    ctx.fillStyle = '#e0d4b0';
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    // roof darker
+    ctx.fillStyle = '#8a4a2a';
+    ctx.fillRect(b.x, b.y, b.w, Math.max(2, b.h*0.18));
+    // cross on top
+    const cx = b.x + b.w/2;
+    const cy = b.y - 1;
+    ctx.strokeStyle = '#3a2515';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy); ctx.lineTo(cx, cy-6);
+    ctx.moveTo(cx-2.5, cy-4); ctx.lineTo(cx+2.5, cy-4);
+    ctx.stroke();
+    // small windows
+    ctx.fillStyle = '#a85a2a';
+    const wW = Math.max(2, b.w*0.12);
+    for(let k=0; k<3; k++){
+      const wx = b.x + b.w*(0.2 + k*0.3) - wW/2;
+      ctx.fillRect(wx, b.y + b.h*0.45, wW, b.h*0.3);
+    }
+  } else {
+    ctx.fillStyle = '#c89058';
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    // roof
+    ctx.fillStyle = '#7a3a1a';
+    ctx.fillRect(b.x, b.y, b.w, Math.max(2, b.h*0.22));
+    // windows
+    ctx.fillStyle = '#3a2515';
+    const ww = Math.max(2, b.w*0.18), wh = Math.max(2, b.h*0.22);
+    const winY = b.y + b.h*0.45;
+    for(let k=0; k<2; k++){
+      const wx = b.x + b.w*(0.25 + k*0.5) - ww/2;
+      ctx.fillRect(wx, winY, ww, wh);
+    }
+  }
+  // border
+  ctx.strokeStyle = 'rgba(0,0,0,.35)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(b.x+0.5, b.y+0.5, b.w-1, b.h-1);
+
+  if(b.onFire){ drawFireOn(b); }
+}
+
+function drawFireOn(b){
+  const t = performance.now()*0.005;
+  const cx = b.x + b.w/2;
+  const cy = b.y + b.h*0.4;
+  const fSize = Math.max(8, Math.min(b.w, b.h)*0.6);
+  // outer glow
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, fSize*1.5);
+  g.addColorStop(0, 'rgba(255,180,80,.7)');
+  g.addColorStop(0.5, 'rgba(255,80,30,.35)');
+  g.addColorStop(1, 'rgba(255,60,20,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(b.x-fSize, b.y-fSize, b.w+fSize*2, b.h+fSize*2);
+  // flame
+  ctx.fillStyle = '#ff7c2a';
+  ctx.beginPath();
+  for(let i=0; i<3; i++){
+    const fx = cx + (i-1)*fSize*0.25;
+    const fy = cy + Math.sin(t + i)*1.5;
+    const fh = fSize*(0.9 + Math.sin(t*2+i)*0.15);
+    ctx.moveTo(fx, fy);
+    ctx.quadraticCurveTo(fx+fSize*0.18, fy-fh*0.4, fx+fSize*0.05, fy-fh);
+    ctx.quadraticCurveTo(fx-fSize*0.05, fy-fh*0.6, fx-fSize*0.2, fy);
+  }
+  ctx.fill();
+  ctx.fillStyle = '#ffd99a';
+  ctx.beginPath();
+  ctx.arc(cx, cy - fSize*0.3, fSize*0.18, 0, Math.PI*2);
+  ctx.fill();
+}
+
+function drawRiver(){
+  const ry = riverY + riverRetreatPx; // when retreating, water is lower (visible mud)
+  // exposed riverbed
+  if(riverRetreatPx > 0){
+    ctx.fillStyle = '#5a4530';
+    ctx.fillRect(0, riverY, W, riverRetreatPx);
+    // wet sheen
+    ctx.fillStyle = 'rgba(80,60,40,.4)';
+    for(let i=0; i<W/8; i++){
+      ctx.fillRect(i*8, riverY + Math.sin(i)*1, 4, 1);
+    }
+  }
+  // water
+  const g = ctx.createLinearGradient(0, ry, 0, H);
+  g.addColorStop(0, '#2a4a6a');
+  g.addColorStop(1, '#1a3050');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, ry, W, H - ry);
+  // wave lines
+  ctx.strokeStyle = 'rgba(140,180,220,.35)';
+  ctx.lineWidth = 1;
+  const t = performance.now()*0.001;
+  ctx.beginPath();
+  for(let x=0; x<W; x+=4){
+    const y = ry + 3 + Math.sin(x*0.08 + t*2)*1.2;
+    if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+
+  // label (on river)
+  if(phase < 2 || (phase===2 && phaseT < 4)){
+    ctx.fillStyle = 'rgba(180,210,240,.7)';
+    ctx.font = '600 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(lang==='ja' ? 'テージョ川' : 'TEJO RIVER', W/2, ry + (H-ry)*0.55);
+  } else if(phase === 2 && phaseT < 10){
+    ctx.fillStyle = 'rgba(255,200,140,.95)';
+    ctx.font = '700 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(lang==='ja' ? '⚠ 川が引いている' : '⚠ RIVER RECEDING', W/2, riverY - 4 + riverRetreatPx*0.5);
+  }
+}
+
+function drawWave(){
+  const reach = window._waveReach || 0;
+  if(reach <= 0) return;
+  const wavY = riverY - reach;
+  // foaming wave front
+  const grd = ctx.createLinearGradient(0, wavY, 0, riverY);
+  grd.addColorStop(0, 'rgba(190,220,240,.85)');
+  grd.addColorStop(0.3, 'rgba(80,140,200,.85)');
+  grd.addColorStop(1, 'rgba(40,90,150,.95)');
+  ctx.fillStyle = grd;
+  // crest (wavy)
+  ctx.beginPath();
+  const t = performance.now()*0.005;
+  ctx.moveTo(0, wavY + 3);
+  for(let x=0; x<=W; x+=4){
+    const y = wavY + Math.sin(x*0.12 + t*4)*2 - 1;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W, H); ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fill();
+  // foam line
+  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  for(let x=0; x<W; x+=8){
+    const y = wavY + Math.sin(x*0.12 + t*4)*2 - 1;
+    ctx.beginPath();
+    ctx.arc(x + Math.sin(x+t)*2, y, 1.6, 0, Math.PI*2);
+    ctx.fill();
+  }
+}
+
+function drawPerson(p){
+  // body color: priest = dark, churchgoer = brown, normal = sand
+  let bodyColor = '#d4a060', headColor = '#3a2515';
+  if(p.type === 'churchgoer'){ bodyColor = '#8a5530'; }
+  // running figure: simple stick
+  const x = p.x, y = p.y;
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,.35)';
+  ctx.beginPath();
+  ctx.ellipse(x, y+3, 3, 1, 0, 0, Math.PI*2);
+  ctx.fill();
+  // body
+  ctx.fillStyle = bodyColor;
+  ctx.fillRect(x-1.5, y-1, 3, 4);
+  // head
+  ctx.fillStyle = headColor;
+  ctx.beginPath();
+  ctx.arc(x, y-2.5, 1.8, 0, Math.PI*2);
+  ctx.fill();
+  // panic exclamation
+  if(p.panic > 0.8 && p.state === 'inside'){
+    ctx.fillStyle = '#ff6a3a';
+    ctx.font = '700 8px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('!', x, y-6);
+  }
+  if(p.saved){
+    ctx.strokeStyle = '#7aaa6a';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, Math.PI*2);
+    ctx.stroke();
+  }
+}
+
+/* ────── Interaction ────── */
+function getEventPos(ev){
+  const r = cv.getBoundingClientRect();
+  let cx, cy;
+  if(ev.touches && ev.touches[0]){ cx = ev.touches[0].clientX; cy = ev.touches[0].clientY; }
+  else if(ev.changedTouches && ev.changedTouches[0]){ cx = ev.changedTouches[0].clientX; cy = ev.changedTouches[0].clientY; }
+  else { cx = ev.clientX; cy = ev.clientY; }
+  return { x: cx - r.left, y: cy - r.top };
+}
+
+function findBuildingAt(x, y){
+  for(let i=buildings.length-1; i>=0; i--){
+    const b = buildings[i];
+    if(x >= b.x && x <= b.x+b.w && y >= b.y && y <= b.y+b.h) return i;
+  }
+  return -1;
+}
+function findPersonNear(x, y, r){
+  let best = -1, bestD = r;
+  for(let i=0; i<people.length; i++){
+    const p = people[i];
+    if(p.dead || p.saved) continue;
+    if(p.state === 'inside') continue; // can't drag through walls
+    const d = Math.hypot(p.x-x, p.y-y);
+    if(d < bestD){ bestD = d; best = i; }
+  }
+  return best;
+}
+
+function onDown(ev){
+  ev.preventDefault();
+  if(phase < 1 || phase > 3) return;
+  const { x, y } = getEventPos(ev);
+
+  if(phase === 1){
+    // tap building → all residents currently inside that building start to leave
+    const bi = findBuildingAt(x, y);
+    if(bi >= 0){
+      const b = buildings[bi];
+      if(b.collapsed || b.demolished) return;
+      let mvd = 0;
+      for(const idx of b.residents){
+        const p = people[idx];
+        if(p.dead || p.state !== 'inside') continue;
+        // churchgoers respond on second tap (slow)
+        if(p.type === 'churchgoer'){
+          if(p.stuck > 0){ p.stuck -= 1; continue; }
+        }
+        p.state = 'panic-out';
+        p.target = pickStreetTarget(p);
+        mvd++;
+      }
+      // visual feedback: flash
+      flashRect(b.x, b.y, b.w, b.h, mvd>0 ? 'rgba(180,220,140,.5)' : 'rgba(255,200,80,.4)');
+    }
+  } else if(phase === 2){
+    // drag people from beach to hill
+    const pi = findPersonNear(x, y, 16);
+    if(pi >= 0){
+      dragging = { idx: pi, ox: people[pi].x - x, oy: people[pi].y - y };
+    }
+  } else if(phase === 3){
+    // tap a burning building to demolish (firebreak)
+    const bi = findBuildingAt(x, y);
+    if(bi >= 0){
+      const b = buildings[bi];
+      if(b.demolished) return;
+      if(b.onFire || b.collapsed){
+        b.demolished = true; b.onFire = false; b.collapsed = true;
+        flashRect(b.x, b.y, b.w, b.h, 'rgba(200,200,200,.6)');
+      } else {
+        // demolish ahead of fire to make a firebreak — costs nothing here, but dangerous to people inside
+        b.demolished = true;
+        for(const idx of b.residents){
+          const p = people[idx];
+          if(p.state === 'inside'){ p.dead=true; p.state='dead'; }
+        }
+        flashRect(b.x, b.y, b.w, b.h, 'rgba(200,200,200,.6)');
+      }
+    }
+  }
+}
+
+function onMove(ev){
+  if(!dragging) return;
+  ev.preventDefault();
+  const { x, y } = getEventPos(ev);
+  const p = people[dragging.idx];
+  if(!p || p.dead || p.saved){ dragging = null; return; }
+  p.x = clamp(x + dragging.ox, 4, W-4);
+  p.y = clamp(y + dragging.oy, 4, H-4);
+  // if dragged into hills, mark walking-hill (next update will flag saved)
+  if(p.y < hillY){ p.state='hill'; p.saved = true; p.target=null; }
+}
+function onUp(ev){
+  if(dragging){
+    const p = people[dragging.idx];
+    if(p && !p.dead && !p.saved){
+      // give them inertia toward hills if released near hill line
+      if(p.y < hillY + 16){
+        p.state='walking-hill'; p.target = { x: p.x, y: hillY - 8 };
+      } else {
+        p.state='street'; p.target = null;
+      }
+    }
+  }
+  dragging = null;
+}
+
+let flashes = [];
+function flashRect(x,y,w,h,color){ flashes.push({x,y,w,h,color,t:0}); }
+function drawFlashes(dt){
+  for(let i=flashes.length-1; i>=0; i--){
+    const f = flashes[i]; f.t += dt;
+    const a = clamp(1 - f.t/0.4, 0, 1);
+    ctx.fillStyle = f.color.replace(/[\d.]+\)$/, (a*0.5).toFixed(2)+')');
+    ctx.fillRect(f.x, f.y, f.w, f.h);
+    if(f.t > 0.4) flashes.splice(i,1);
+  }
+}
+
+cv.addEventListener('mousedown', onDown);
+cv.addEventListener('mousemove', onMove);
+window.addEventListener('mouseup', onUp);
+cv.addEventListener('touchstart', onDown, { passive: false });
+cv.addEventListener('touchmove', onMove, { passive: false });
+window.addEventListener('touchend', onUp);
+
+/* ────── End screen ────── */
+function endGame(){
+  running = false;
+  sceneEl.classList.remove('shaking','shake-strong','warn-tsunami','warn-fire');
+  const aliveCount = people.filter(p=>!p.dead).length;
+  const pct = Math.round(aliveCount / people.length * 100);
+  document.getElementById('pct').textContent = pct;
+  document.getElementById('pct-sub').textContent = `(${aliveCount}/${people.length})`;
+  let titleKey, verdictKey;
+  if(pct >= 70){ titleKey = 'endGood'; verdictKey = 'verdictGood'; }
+  else if(pct >= 35){ titleKey = 'endMid'; verdictKey = 'verdictMid'; }
+  else { titleKey = 'endBad'; verdictKey = 'verdictBad'; }
+  document.getElementById('end-title').innerHTML = I18N[lang][titleKey];
+  document.getElementById('verdict').innerHTML = I18N[lang][verdictKey];
+  document.getElementById('end-scr').classList.add('show');
+}
+
+document.getElementById('again-btn').onclick = ()=>{
+  document.getElementById('end-scr').classList.remove('show');
+  resize(); buildCity();
+  setPhase(1); running = true;
+};
+
+/* ────── Main loop ────── */
+function loop(t){
+  if(!lastT) lastT = t;
+  const dt = Math.min(0.05, (t - lastT)/1000);
+  lastT = t;
+  if(running){
+    update(dt);
+    draw();
+    drawFlashes(dt);
+  } else {
+    draw();
+    drawFlashes(dt);
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ────── Boot ────── */
+function start(){
+  document.getElementById('title-scr').classList.add('gone');
+  resize();
+  buildCity();
+  setPhase(1);
+  running = true;
+}
+document.getElementById('start-btn').onclick = start;
+
+resize();
+buildCity();
+draw();
+applyLang();
+
+/* ────── Demo / GIF mode ────── */
+// URL hash support for scripted screenshots:
+//   #frame=p1&t=8000     → phase 1, advanced to t=8s with some evacuations
+//   #frame=p2&t=5000     → phase 2, river retreating
+//   #frame=p2&t=14000    → phase 2, wave hitting
+//   #frame=p3&t=5000     → phase 3, fires
+//   #frame=p3&t=12000    → phase 3, fires spreading
+//   #frame=end           → end screen
+function parseHash(){
+  const h = window.location.hash.replace('#','');
+  const params = {};
+  h.split('&').forEach(kv=>{ const [k,v] = kv.split('='); if(k) params[k] = v; });
+  return params;
+}
+function jumpTo(p){
+  const frame = p.frame;
+  if(!frame) return;
+  const t = document.getElementById('title-scr');
+  t.classList.add('gone');
+  t.style.display = 'none';  // hard-hide for headless captures
+  resize(); buildCity();
+  // seeded random for some determinism (used by the simulation)
+  // (We accept some variation per run — this is a highlight reel, not a perfect replay.)
+  if(frame === 'p1' || frame === 'p2' || frame === 'p3' || frame === 'end'){
+    setPhase(1);
+    const tP1 = 18; // duration
+    // First, simulate phase 1 fully (or partially)
+    const targetSec = parseFloat(p.t || '8000') / 1000;
+    const goal = frame === 'p1' ? targetSec : tP1;
+    // schedule scripted tap evacuations at t=1.5, 3.5, 6
+    const taps = [1.5, 3.5, 6.0, 9.5, 12.5];
+    let tapIdx = 0;
+    const stepDt = 0.05;
+    let t = 0;
+    while(t < goal){
+      // run a frame
+      update(stepDt);
+      t += stepDt;
+      // taps
+      while(tapIdx < taps.length && t >= taps[tapIdx]){
+        // tap a few intact buildings
+        const intact = buildings.filter(b=>!b.collapsed && !b.demolished && b.residents.some(idx=>{
+          const pp = people[idx]; return pp.state==='inside';
+        }));
+        // shuffle and pick first 4
+        intact.sort(()=>Math.random()-0.5);
+        for(let k=0; k<Math.min(4, intact.length); k++){
+          const b = intact[k];
+          for(const idx of b.residents){
+            const pp = people[idx];
+            if(pp.state === 'inside'){
+              if(pp.type === 'churchgoer' && pp.stuck>0) pp.stuck -= 1;
+              else { pp.state='panic-out'; pp.target = pickStreetTarget(pp); }
+            }
+          }
+          flashRect(b.x, b.y, b.w, b.h, 'rgba(180,220,140,.5)');
+        }
+        tapIdx++;
+      }
+    }
+    if(frame === 'p2' || frame === 'p3' || frame === 'end'){
+      setPhase(2);
+      const tP2 = 22;
+      const targetSec2 = parseFloat(p.t || '14000') / 1000;
+      const goal2 = frame === 'p2' ? targetSec2 : tP2;
+      // scripted hill-rescues
+      const drags = [3, 6, 9];
+      let dragIdx = 0;
+      let t2 = 0;
+      while(t2 < goal2){
+        update(stepDt);
+        t2 += stepDt;
+        while(dragIdx < drags.length && t2 >= drags[dragIdx]){
+          // grab people on streets/walking-river and yank to hill
+          const walkers = people.filter(pp=>!pp.dead && !pp.saved && (pp.state==='walking-river' || pp.state==='street' || pp.state==='beach'));
+          walkers.sort(()=>Math.random()-0.5);
+          for(let k=0; k<Math.min(8, walkers.length); k++){
+            const pp = walkers[k];
+            pp.x = clamp(pp.x, 16, W-16);
+            pp.y = hillY - 6;
+            pp.state = 'hill'; pp.saved = true;
+          }
+          dragIdx++;
+        }
+      }
+    }
+    if(frame === 'p3' || frame === 'end'){
+      setPhase(3);
+      const tP3 = 22;
+      const targetSec3 = parseFloat(p.t || '8000') / 1000;
+      const goal3 = frame === 'p3' ? targetSec3 : tP3;
+      const breakAt = [4, 9, 14];
+      let bIdx = 0;
+      let t3 = 0;
+      while(t3 < goal3){
+        update(stepDt);
+        t3 += stepDt;
+        while(bIdx < breakAt.length && t3 >= breakAt[bIdx]){
+          // demolish a burning building
+          const burning = buildings.filter(b=>b.onFire && !b.demolished);
+          burning.sort(()=>Math.random()-0.5);
+          if(burning[0]){ burning[0].demolished = true; burning[0].onFire = false; flashRect(burning[0].x, burning[0].y, burning[0].w, burning[0].h, 'rgba(200,200,200,.6)'); }
+          bIdx++;
+        }
+      }
+    }
+    if(frame === 'end'){
+      setPhase(4);
+    }
+    draw();
+    // Pause animation by setting running=false but rAF still draws (which gives flicker for fire/wave)
+    // Keep running for visual flicker but stop time advance? Quick hack: zero-out dt.
+    // For static GIF capture we keep rAF running so the wave & fire flicker.
+  }
+}
+const hp = parseHash();
+if(hp.frame){
+  // Need to delay until canvas size settles
+  setTimeout(()=>jumpTo(hp), 60);
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
